@@ -1,0 +1,7 @@
+to install dependencies 
+==>
+pip install -r req_3_9_0.txt
+
+to run 
+==>
+pyton app.py

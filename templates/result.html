@@ -1,0 +1,391 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="result-container">
+    {% if prediction_result %}
+        <div class="card">
+            <!-- Emotion Display -->
+            <div class="emotion-display emotion-{{ prediction_result.class_name.lower() }}">
+                <div class="emotion-icon">
+                    <i class="fas {{ 
+                        'fa-laugh-beam' if prediction_result.class_name.lower() in ['happy', 'positive'] 
+                        else 'fa-sad-tear' if prediction_result.class_name.lower() in ['sad', 'negative'] 
+                        else 'fa-meh' 
+                    }}"></i>
+                </div>
+                <h2>Detected Emotion: {{ prediction_result.class_name }}</h2>
+                <div class="confidence-meter">
+                    <div class="confidence-fill" style="width: {{ prediction_result.confidence * 100 }}%"></div>
+                </div>
+                <p class="confidence-text">Confidence: {{ "%.2f"|format(prediction_result.confidence * 100) }}%</p>
+            </div>
+
+            <!-- Probability Distribution -->
+            <div class="result-section">
+                <h3><i class="fas fa-chart-pie"></i> Probability Distribution</h3>
+                <div class="probabilities-grid">
+                    {% for emotion, prob in prediction_result.probabilities.items() %}
+                    <div class="probability-item">
+                        <span class="emotion-label">{{ emotion }}</span>
+                        <div class="probability-bar">
+                            <div class="probability-fill" style="width: {{ prob * 100 }}%"></div>
+                        </div>
+                        <span class="probability-value">{{ "%.1f"|format(prob * 100) }}%</span>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- Base Model Analysis -->
+            <div class="result-section">
+                <h3><i class="fas fa-network-wired"></i> Base Model Analysis</h3>
+                <div class="models-grid">
+                    {% for model_name, probs in prediction_result.base_model_probs.items() %}
+                    {% set max_prob = probs | max %}
+                    {% set pred_index = probs.index(max_prob) %}
+                    {% set emotions = prediction_result.probabilities.keys() | list %}
+                    <div class="model-card">
+                        <h4>{{ model_name.upper() }}</h4>
+                        <p class="model-prediction">{{ emotions[pred_index] }}</p>
+                        <p class="model-confidence">{{ "%.1f"|format(max_prob * 100) }}%</p>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- EEG Visualizations -->
+            <div class="result-section">
+                <h3><i class="fas fa-chart-line"></i> EEG Signal Analysis</h3>
+                
+                <!-- Comprehensive Visualization -->
+                <div class="visualization-section">
+                    <h4>Comprehensive Analysis</h4>
+                    <div class="plot-container">
+                        <img src="{{ comprehensive_plot_url }}" alt="EEG Comprehensive Analysis" class="eeg-plot">
+                    </div>
+                    <p class="plot-description">Complete EEG signal analysis with feature distribution, probabilities, and model comparisons</p>
+                </div>
+
+                <!-- Simple Visualization -->
+                <div class="visualization-section">
+                    <h4>Simplified Overview</h4>
+                    <div class="plot-container">
+                        <img src="{{ simple_plot_url }}" alt="EEG Simple Analysis" class="eeg-plot">
+                    </div>
+                    <p class="plot-description">Simplified EEG signal visualization with emotion probability distribution</p>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="action-buttons">
+                <a href="{{ url_for('input_page') }}" class="btn btn-primary">
+                    <i class="fas fa-redo"></i> Analyze Another File
+                </a>
+                <a href="{{ url_for('dashboard') }}" class="btn btn-outline">
+                    <i class="fas fa-history"></i> View History
+                </a>
+                <button onclick="window.print()" class="btn btn-secondary">
+                    <i class="fas fa-print"></i> Print Report
+                </button>
+            </div>
+        </div>
+    {% else %}
+        <div class="card">
+            <div class="no-result">
+                <i class="fas fa-exclamation-circle"></i>
+                <h3>No Analysis Results</h3>
+                <p>Please upload a CSV file to analyze EEG data.</p>
+                <a href="{{ url_for('input_page') }}" class="btn btn-primary">
+                    <i class="fas fa-brain"></i> Start Analysis
+                </a>
+            </div>
+        </div>
+    {% endif %}
+</div>
+
+<style>
+.result-container {
+    max-width: 1000px;
+    margin: 2rem auto;
+    padding: 0 1rem;
+}
+
+.card {
+    background: white;
+    border-radius: 20px;
+    padding: 2.5rem;
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+}
+
+.emotion-display {
+    text-align: center;
+    padding: 3rem 2rem;
+    border-radius: 16px;
+    margin-bottom: 2rem;
+    color: white;
+}
+
+.emotion-happy, .emotion-positive {
+    background: linear-gradient(135deg, #10b981, #34d399);
+}
+
+.emotion-sad, .emotion-negative {
+    background: linear-gradient(135deg, #6366f1, #8b5cf6);
+}
+
+.emotion-neutral {
+    background: linear-gradient(135deg, #6b7280, #9ca3af);
+}
+
+.emotion-icon {
+    font-size: 4rem;
+    margin-bottom: 1rem;
+}
+
+.emotion-display h2 {
+    font-size: 2rem;
+    margin-bottom: 1.5rem;
+    color: white;
+}
+
+.confidence-meter {
+    width: 100%;
+    max-width: 400px;
+    height: 20px;
+    background: rgba(255, 255, 255, 0.3);
+    border-radius: 10px;
+    overflow: hidden;
+    margin: 0 auto 1rem;
+}
+
+.confidence-fill {
+    height: 100%;
+    background: rgba(255, 255, 255, 0.9);
+    border-radius: 10px;
+    transition: width 1s ease;
+}
+
+.confidence-text {
+    font-size: 1.1rem;
+    font-weight: 600;
+    margin: 0;
+}
+
+.result-section {
+    margin-bottom: 2.5rem;
+    padding-bottom: 2rem;
+    border-bottom: 2px solid #f3f4f6;
+}
+
+.result-section:last-child {
+    border-bottom: none;
+    margin-bottom: 0;
+}
+
+.result-section h3 {
+    color: #1f2937;
+    margin-bottom: 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.probabilities-grid {
+    display: grid;
+    gap: 1rem;
+}
+
+.probability-item {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.emotion-label {
+    min-width: 100px;
+    font-weight: 600;
+    color: #374151;
+}
+
+.probability-bar {
+    flex: 1;
+    height: 20px;
+    background: #f3f4f6;
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.probability-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #6366f1, #8b5cf6);
+    border-radius: 10px;
+    transition: width 1s ease;
+}
+
+.probability-value {
+    min-width: 60px;
+    text-align: right;
+    font-weight: 600;
+    color: #374151;
+}
+
+.models-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem;
+}
+
+.model-card {
+    background: #f8fafc;
+    padding: 1.5rem;
+    border-radius: 12px;
+    text-align: center;
+    border: 2px solid #e5e7eb;
+}
+
+.model-card h4 {
+    color: #374151;
+    margin-bottom: 0.5rem;
+    font-size: 1rem;
+}
+
+.model-prediction {
+    font-weight: 600;
+    color: #6366f1;
+    margin-bottom: 0.25rem;
+    font-size: 1.1rem;
+}
+
+.model-confidence {
+    color: #6b7280;
+    font-size: 0.9rem;
+    margin: 0;
+}
+
+/* EEG Visualization Styles */
+.visualization-section {
+    margin-bottom: 2.5rem;
+}
+
+.visualization-section:last-child {
+    margin-bottom: 0;
+}
+
+.visualization-section h4 {
+    color: #374151;
+    margin-bottom: 1rem;
+    font-size: 1.2rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.plot-container {
+    background: #f8fafc;
+    padding: 1.5rem;
+    border-radius: 12px;
+    border: 2px solid #e5e7eb;
+    text-align: center;
+}
+
+.eeg-plot {
+    max-width: 100%;
+    height: auto;
+    border-radius: 8px;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+}
+
+.plot-description {
+    color: #6b7280;
+    font-size: 0.9rem;
+    text-align: center;
+    margin-top: 1rem;
+    font-style: italic;
+}
+
+.action-buttons {
+    display: flex;
+    gap: 1rem;
+    justify-content: center;
+    margin-top: 2rem;
+    flex-wrap: wrap;
+}
+
+.no-result {
+    text-align: center;
+    padding: 3rem 2rem;
+}
+
+.no-result i {
+    font-size: 4rem;
+    color: #9ca3af;
+    margin-bottom: 1.5rem;
+}
+
+.no-result h3 {
+    color: #374151;
+    margin-bottom: 1rem;
+}
+
+.no-result p {
+    color: #6b7280;
+    margin-bottom: 2rem;
+}
+
+/* Print Styles */
+@media print {
+    .action-buttons {
+        display: none;
+    }
+    
+    .card {
+        box-shadow: none;
+        border: 1px solid #e5e7eb;
+    }
+}
+
+@media (max-width: 768px) {
+    .card {
+        padding: 2rem 1.5rem;
+    }
+    
+    .action-buttons {
+        flex-direction: column;
+    }
+    
+    .models-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .plot-container {
+        padding: 1rem;
+    }
+    
+    .eeg-plot {
+        max-width: 100%;
+    }
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Add loading state for images
+    const images = document.querySelectorAll('.eeg-plot');
+    images.forEach(img => {
+        img.addEventListener('load', function() {
+            this.style.opacity = '1';
+        });
+        img.style.opacity = '0';
+        img.style.transition = 'opacity 0.3s ease';
+    });
+    
+    // Add print functionality
+    const printBtn = document.querySelector('button[onclick="window.print()"]');
+    if (printBtn) {
+        printBtn.addEventListener('click', function() {
+            window.print();
+        });
+    }
+});
+</script>
+{% endblock %}

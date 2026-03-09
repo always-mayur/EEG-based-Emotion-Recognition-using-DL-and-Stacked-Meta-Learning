@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="dashboard-container">
+    <div class="card">
+        <h2><i class="fas fa-tachometer-alt"></i> Prediction History</h2>
+        
+        {% if predictions %}
+        <div class="history-table-container">
+            <table class="history-table">
+                <thead>
+                    <tr>
+                        <th>Date & Time</th>
+                        <th>Predicted Emotion</th>
+                        <th>Confidence</th>
+                        <th>Input Preview</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for prediction in predictions %}
+                    <tr>
+                        <td>{{ prediction[6] }}</td>
+                        <td>
+                            <span class="emotion-badge emotion-{{ prediction[3].lower() }}">
+                                {{ prediction[3] }}
+                            </span>
+                        </td>
+                        <td>{{ "%.2f"|format(prediction[4] * 100) }}%</td>
+                        <td class="input-preview">{{ prediction[2][:50] }}...</td>
+                        <td>
+                            <a href="{{ url_for('delete_prediction', prediction_id=prediction[0]) }}" 
+                               class="btn btn-danger btn-sm"
+                               onclick="return confirm('Are you sure you want to delete this prediction?')">
+                                <i class="fas fa-trash"></i> Delete
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div style="text-align: center; padding: 3rem;">
+            <i class="fas fa-history" style="font-size: 3rem; color: var(--gray); margin-bottom: 1rem;"></i>
+            <h3>No Prediction History</h3>
+            <p>You haven't made any predictions yet.</p>
+            <a href="{{ url_for('input_page') }}" class="btn btn-primary">
+                <i class="fas fa-brain"></i> Make Your First Prediction
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<style>
+.emotion-badge {
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-weight: 600;
+    font-size: 0.8rem;
+}
+
+.emotion-happy { background: var(--success); color: white; }
+.emotion-sad { background: var(--primary); color: white; }
+.emotion-neutral { background: var(--gray); color: white; }
+.emotion-angry { background: var(--danger); color: white; }
+
+.btn-sm {
+    padding: 6px 12px;
+    font-size: 0.8rem;
+}
+
+.input-preview {
+    font-family: monospace;
+    color: var(--gray);
+}
+</style>
+{% endblock %}
